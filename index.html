@@ -912,14 +912,13 @@ select.estado-reserva-badge {
 @media (max-width: 768px) {
     
     /* 1. Poner los recuadros de dinero uno al lado del otro */
-    .reservas-top-left {
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: nowrap !important;
-        gap: 8px !important;
-        width: 100% !important;
-        justify-content: space-between !important;
-    }
+.reservas-top-left { 
+    display: flex; 
+    flex-wrap: wrap; 
+    gap: 0.8rem; 
+    align-items: center; 
+    justify-content: flex-start; /* ESTO ES LO QUE LOS PEGA A LA IZQUIERDA */
+}
     .dinero-pendiente-panel, .dinero-recibido-panel {
         flex: 1 1 50% !important;
         max-width: 50% !important;
@@ -2271,6 +2270,83 @@ body.modo-lector #btnNuevoMovimiento {
     display: none !important;
 }
 
+/* Asegurar que el fondo del modal sea sólido y tape la tabla */
+.modal-form-panel, .modal-panel {
+    background-color: #fff !important;
+    z-index: 1300;
+    position: relative;
+}
+
+/* Si la tabla de contabilidad se está mostrando dentro del modal por error, ocúltala */
+.modal-form-panel table thead {
+    display: none !important;
+}
+
+/* Forzar a que el modal y su fondo tapen cualquier tabla de fondo */
+.modal-overlay, .modal-form-overlay {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    background-color: rgba(61, 28, 9, 0.85) !important; /* Fondo oscuro sólido */
+    z-index: 99999 !important; /* Capa superior a todo */
+    display: none; /* Se activa con JS */
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-overlay.show, .modal-form-overlay.show {
+    display: flex !important;
+}
+
+/* Asegurar que el panel del formulario tenga un fondo blanco sólido */
+.modal-panel, .modal-form-panel {
+    background-color: #ffffff !important;
+    z-index: 100000 !important;
+    position: relative !important;
+    box-shadow: 0 25px 50px -12px rgba(0,0,0,0.6) !important;
+}
+
+/* Opción extra: Si la tabla de contabilidad tiene los títulos fijos (sticky), desactivarlos mientras el modal está abierto */
+body.modal-abierto .tabla-contabilidad thead th {
+    position: static !important;
+}
+
+/* 1. Obligar a que el fondo oscuro del comprobante tape TODO */
+.comprobante-modal-overlay, 
+.comprobante-modal-overlay.show {
+    z-index: 999999 !important; 
+}
+
+/* 2. Obligar a que el panel del comprobante esté por encima del fondo */
+.comprobante-modal-panel {
+    z-index: 1000000 !important;
+    position: relative !important;
+}
+
+/* 3. Quitarle el "poder" a la tabla cuando haya un modal abierto */
+body:has(.comprobante-modal-overlay.show) .tabla-contabilidad thead th,
+body:has(.comprobante-modal-overlay.show) .tabla-historial thead th,
+body:has(.modal-form-overlay.show) .tabla-contabilidad thead th {
+    z-index: -1 !important;
+    position: static !important;
+}
+
+/* Asegurar que los textos de la fila de totales no se rompan */
+tr.totales td, 
+tr:last-child td {
+    font-weight: 900 !important; /* Negrita */
+    white-space: nowrap !important; /* Evita que se partan los números */
+    vertical-align: middle !important;
+}
+
+/* Forzar que la celda del texto "TOTALES:" ocupe el espacio que necesita */
+td[colspan] {
+    text-align: right !important; 
+    padding-right: 15px !important;
+}
+
 </style>
 </head>
 <body class="modo-visitante">
@@ -2379,7 +2455,31 @@ body.modo-lector #btnNuevoMovimiento {
                             <span class="sub" id="infoDineroRecibidoSub">Mes actual</span>
                         </div>
                     </div>
-                </div>
+                        <!-- Recuadro 3: NUEVO - Dinero Recibido en Bancolombia -->
+    <div class="dinero-recibido-panel recuadro-base">
+        <div class="dinero-recibido-item">
+            <span class="lbl">DINERO RECIBIDO EN BANCOLOMBIA</span>
+            <span class="val" id="dineroBancolombiaVal">$0</span>
+            <span class="sub" id="dineroBancolombiaMes">Mes Actual</span>
+        </div>
+    </div>
+</div>
+     <!-- Recuadro4: Dinero Recibido en Nequi -->
+<div class="dinero-recibido-panel recuadro-base">
+    <div class="dinero-recibido-item">
+        <span class="lbl">DINERO RECIBIDO EN NEQUI</span>
+        <span class="val" id="dineroNequiVal">$0</span>
+        <span class="sub" id="dineroNequiMes">Mes Actual</span>
+    </div>
+</div>
+<!-- Recuadro 5: Dinero Recibido en Efectivo -->
+<div class="dinero-recibido-panel recuadro-base">
+    <div class="dinero-recibido-item">
+        <span class="lbl">DINERO RECIBIDO EN EFECTIVO</span>
+        <span class="val" id="dineroEfectivoVal">$0</span>
+        <span class="sub" id="dineroEfectivoMes">Mes Actual</span>
+    </div>
+</div>
                 <div class="reservas-top-right">
                     <button class="btn-accion-historial importar" id="btnImportarExcel"><i class="fas fa-file-import"></i> IMPORTAR</button>
                     <button class="btn-accion-historial exportar" id="btnExportarHistorial"><i class="fas fa-file-excel"></i> EXPORTAR</button>
@@ -2596,7 +2696,7 @@ body.modo-lector #btnNuevoMovimiento {
     <!-- EGRESOS -->
     <div class="form-group">
         <label>Egresos ($) <span style="font-size: 0.7rem; color: #b33a3a; font-weight: 600;">( - )</span></label>
-        <input type="text" id="contEgresos" class="moneda" placeholder="Ej: 50.000" style="color: #c62828; font-weight: bold; text-align: right;" inputmode="decimal">
+<input type="text" id="contEgresos" class="moneda" placeholder="Ej: 50.000,00" inputmode="decimal" style="color: #c62828; font-weight: bold; text-align: right;">
         
         <div class="comprobante-upload-wrapper" style="margin-top: 0.3rem;">
             <div class="comprobante-dropzone" id="contEgresosDropzone" style="padding: 0.6rem; border-width: 1.5px;">
@@ -2613,7 +2713,7 @@ body.modo-lector #btnNuevoMovimiento {
     <!-- INGRESOS -->
     <div class="form-group">
         <label>Ingresos ($) <span style="font-size: 0.7rem; color: #2e7d32; font-weight: 600;">( + )</span></label>
-        <input type="text" id="contIngresos" class="moneda" placeholder="Ej: 100.000" style="color: #2e7d32; font-weight: bold; text-align: right;" inputmode="decimal">
+<input type="text" id="contIngresos" class="moneda" placeholder="Ej: 100.000,00" inputmode="decimal" style="color: #2e7d32; font-weight: bold; text-align: right;">
         
         <div class="comprobante-upload-wrapper" style="margin-top: 0.3rem;">
             <div class="comprobante-dropzone" id="contIngresosDropzone" style="padding: 0.6rem; border-width: 1.5px;">
@@ -2657,7 +2757,7 @@ body.modo-lector #btnNuevoMovimiento {
                         </tbody>
                         <tfoot id="tfootContabilidad" style="background: #faf3ee; font-weight: 900; border-top: 2px solid #d4b9a4;">
                             <tr>
-                                <td colspan="4" style="text-align: right; font-size: 11px; padding-right: 15px;">TOTALES:</td>
+                                <td colspan="4" style="text-align: right; font-size: 11px; padding-right: 15px;">TOTALES</td>
                                 <td id="totalIngresos" style="color: #2e7d32; font-size: 11px;">$0</td>
                                 <td id="totalEgresos" style="color: #c62828; font-size: 11px;">$0</td>
                                 <td id="totalTotal" style="color: #50260c; font-size: 11px;">$0</td>
@@ -7431,11 +7531,11 @@ document.getElementById('btnGuardarContabilidad').addEventListener('click', asyn
     const descripcion = document.getElementById('contDesc').value.trim().toUpperCase();
 
     // Limpiamos los textos para que solo queden números
-    let egresosStr = document.getElementById('contEgresos').value.replace(/[^\d]/g, '');
-    let ingresosStr = document.getElementById('contIngresos').value.replace(/[^\d]/g, '');
-    
-    let egresos = egresosStr ? parseInt(egresosStr, 10) : 0;
-    let ingresos = ingresosStr ? parseInt(ingresosStr, 10) : 0;
+let egresoTexto = document.getElementById('contEgresos').value || "0";
+let ingresoTexto = document.getElementById('contIngresos').value || "0";
+
+let egresos = parseFloat(egresoTexto.replace(/\./g, '').replace(',', '.')) || 0;
+let ingresos = parseFloat(ingresoTexto.replace(/\./g, '').replace(',', '.')) || 0;
     
     if(egresos > 0) egresos = -Math.abs(egresos);
     if(!fecha || !descripcion){ alert('Por favor llena la fecha y la descripción.'); return; }
@@ -7998,6 +8098,387 @@ window.addEventListener('beforeunload', guardarCache);
 
 
 window.mostrarToast = function() { /* Función silenciosa para evitar errores */ };
+
+// ==========================================
+// FUNCIÓN 1: BANCOLOMBIA
+// ==========================================
+function calcularBancolombiaExacto() {
+    const selectMes = document.getElementById('filtroMesRegistro'); 
+    const selectAnio = document.getElementById('filtroAnioRegistro');
+    if (!selectMes || !selectAnio) return;
+
+    const textoMes = selectMes.options[selectMes.selectedIndex].text; 
+    const valorAnio = selectAnio.value; 
+
+    // Actualizar el mes en el recuadro
+    const elMesBancolombia = document.getElementById('dineroBancolombiaMes');
+    if(elMesBancolombia) elMesBancolombia.textContent = `${textoMes} ${valorAnio}`;
+
+    const mesesMapa = {"enero":"01", "febrero":"02", "marzo":"03", "abril":"04", "mayo":"05", "junio":"06", "julio":"07", "agosto":"08", "septiembre":"09", "octubre":"10", "noviembre":"11", "diciembre":"12"};
+    let mesBuscado = mesesMapa[textoMes.toLowerCase().split(' ')[0].trim()] || "01";
+
+    let sumaBancolombia = 0;
+
+    // LEER DE LA MEMORIA (TODAS LAS RESERVAS)
+    const cacheGuardado = localStorage.getItem('villaAlejo_cache_v18');
+    if (cacheGuardado) {
+        try {
+            const todasLasReservas = JSON.parse(cacheGuardado);
+
+            todasLasReservas.forEach(reserva => {
+                // Buscar si alguna de las fechas de pago coincide con el mes filtrado
+                const fechaAbono = reserva.fechaPagoAbono || "";
+                const fechaSaldo = reserva.fechaPagoSaldo || "";
+                
+                const coincideAbono = fechaAbono.includes("-" + mesBuscado + "-");
+                const coincideSaldo = fechaSaldo.includes("-" + mesBuscado + "-");
+
+                if (!coincideAbono && !coincideSaldo) return;
+
+                const valorAbono = parseFloat(reserva.valorAbono) || 0;
+                const valorSaldo = parseFloat(reserva.valorSaldo) || 0;
+
+                const entAbono = (reserva.entidadBancaria || "").toUpperCase().trim();
+                const entSaldo = (reserva.entidadBancariaSaldo || "").toUpperCase().trim();
+
+                // SUMAR SOLO SI ES BANCOLOMBIA
+                if (coincideAbono && entAbono.includes('BANCOLOMBIA')) sumaBancolombia += valorAbono;
+                if (coincideSaldo && entSaldo.includes('BANCOLOMBIA')) sumaBancolombia += valorSaldo;
+            });
+        } catch (e) {
+            console.error("Error leyendo memoria para Bancolombia:", e);
+        }
+    }
+
+    const formateador = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 });
+    const elBancolombia = document.getElementById('dineroBancolombiaVal');
+    if(elBancolombia) elBancolombia.textContent = formateador.format(sumaBancolombia);
+}
+
+// ==========================================
+// FUNCIÓN 2: NEQUI
+// ==========================================
+function calcularNequiExacto() {
+    const selectMes = document.getElementById('filtroMesRegistro'); 
+    const selectAnio = document.getElementById('filtroAnioRegistro');
+    if (!selectMes || !selectAnio) return;
+
+    const textoMes = selectMes.options[selectMes.selectedIndex].text; 
+    const valorAnio = selectAnio.value; 
+
+    // Actualizar el mes en el recuadro
+    const elMesNequi = document.getElementById('dineroNequiMes');
+    if(elMesNequi) elMesNequi.textContent = `${textoMes} ${valorAnio}`;
+
+    const mesesMapa = {"enero":"01", "febrero":"02", "marzo":"03", "abril":"04", "mayo":"05", "junio":"06", "julio":"07", "agosto":"08", "septiembre":"09", "octubre":"10", "noviembre":"11", "diciembre":"12"};
+    let mesBuscado = mesesMapa[textoMes.toLowerCase().split(' ')[0].trim()] || "01";
+
+    let sumaNequi = 0;
+
+    // LEER DE LA MEMORIA (TODAS LAS RESERVAS)
+    const cacheGuardado = localStorage.getItem('villaAlejo_cache_v18');
+    if (cacheGuardado) {
+        try {
+            const todasLasReservas = JSON.parse(cacheGuardado);
+
+            todasLasReservas.forEach(reserva => {
+                const fechaAbono = reserva.fechaPagoAbono || "";
+                const fechaSaldo = reserva.fechaPagoSaldo || "";
+                
+                const coincideAbono = fechaAbono.includes("-" + mesBuscado + "-");
+                const coincideSaldo = fechaSaldo.includes("-" + mesBuscado + "-");
+
+                if (!coincideAbono && !coincideSaldo) return;
+
+                const valorAbono = parseFloat(reserva.valorAbono) || 0;
+                const valorSaldo = parseFloat(reserva.valorSaldo) || 0;
+
+                const entAbono = (reserva.entidadBancaria || "").toUpperCase().trim();
+                const entSaldo = (reserva.entidadBancariaSaldo || "").toUpperCase().trim();
+
+                // SUMAR SOLO SI ES NEQUI
+                if (coincideAbono && entAbono.includes('NEQUI')) sumaNequi += valorAbono;
+                if (coincideSaldo && entSaldo.includes('NEQUI')) sumaNequi += valorSaldo;
+            });
+        } catch (e) {
+            console.error("Error leyendo memoria para Nequi:", e);
+        }
+    }
+
+    const formateador = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 });
+    const elNequi = document.getElementById('dineroNequiVal');
+    if(elNequi) elNequi.textContent = formateador.format(sumaNequi);
+}
+
+// ==========================================
+// DISPARADORES
+// ==========================================
+function actualizarRecuadrosFinancieros() {
+    calcularBancolombiaExacto();
+    calcularNequiExacto();
+    calcularEfectivoExacto(); 
+}
+
+// 1. Escuchar cambios en el filtro
+document.addEventListener('change', function(e) {
+    if (e.target.id === 'filtroMesRegistro' || e.target.id === 'filtroAnioRegistro') {
+        setTimeout(actualizarRecuadrosFinancieros, 100);
+    }
+});
+
+// 2. Ejecutar al cargar
+document.addEventListener('DOMContentLoaded', actualizarRecuadrosFinancieros);
+
+// 3. Respaldo de seguridad (por si el sistema tarda en cargar la memoria)
+setTimeout(actualizarRecuadrosFinancieros, 1000);
+
+// ==========================================
+// FUNCIÓN INDEPENDIENTE: EFECTIVO
+// ==========================================
+function calcularEfectivoExacto() {
+    const selectMes = document.getElementById('filtroMesRegistro'); 
+    const selectAnio = document.getElementById('filtroAnioRegistro');
+    if (!selectMes || !selectAnio) return;
+
+    const textoMes = selectMes.options[selectMes.selectedIndex].text; 
+    const valorAnio = selectAnio.value; 
+
+    // Actualizar el mes en el recuadro de Efectivo
+    const elMesEfectivo = document.getElementById('dineroEfectivoMes');
+    if(elMesEfectivo) elMesEfectivo.textContent = `${textoMes} ${valorAnio}`;
+
+    const mesesMapa = {"enero":"01", "febrero":"02", "marzo":"03", "abril":"04", "mayo":"05", "junio":"06", "julio":"07", "agosto":"08", "septiembre":"09", "octubre":"10", "noviembre":"11", "diciembre":"12"};
+    let mesBuscado = mesesMapa[textoMes.toLowerCase().split(' ')[0].trim()] || "01";
+
+    let sumaEfectivo = 0;
+
+    // LEER DIRECTAMENTE DE LA TABLA VISUAL
+    const filas = document.querySelectorAll('.tabla-historial tbody tr');
+    
+    filas.forEach(fila => {
+        // Validar Fechas (Col 12 y 18)
+        const coincideAbono = fila.cells[11] && fila.cells[11].innerText.includes("-" + mesBuscado + "-");
+        const coincideSaldo = fila.cells[17] && fila.cells[17].innerText.includes("-" + mesBuscado + "-");
+
+        if (!coincideAbono && !coincideSaldo) return;
+
+        // Valores (Col 11 y 13)
+        let valorAbono = fila.cells[10] ? (parseFloat(fila.cells[10].innerText.replace(/[^0-9]/g, '')) || 0) : 0;
+        let valorSaldo = fila.cells[12] ? (parseFloat(fila.cells[12].innerText.replace(/[^0-9]/g, '')) || 0) : 0;
+
+        // Entidades (Col 15 y 20)
+        const entAbono = fila.cells[14] ? fila.cells[14].innerText.toUpperCase().trim() : "";
+        const entSaldo = fila.cells[19] ? fila.cells[19].innerText.toUpperCase().trim() : "";
+
+        // SUMAR SOLO SI ES EFECTIVO
+        if (coincideAbono && entAbono.includes('EFECTIVO')) sumaEfectivo += valorAbono;
+        if (coincideSaldo && entSaldo.includes('EFECTIVO')) sumaEfectivo += valorSaldo;
+    });
+
+    const formateador = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0 });
+    const elEfectivo = document.getElementById('dineroEfectivoVal');
+    if(elEfectivo) elEfectivo.textContent = formateador.format(sumaEfectivo);
+}
+
+function rellenarEfectivoEnEntidadSaldo() {
+    const tabla = document.querySelector('.tabla-historial');
+    if (!tabla) return;
+
+    // 1. Buscar en los encabezados (TH) cuál es el número de columna exacto
+    const encabezados = tabla.querySelectorAll('thead th');
+    let indexFormaPagoSaldo = -1;
+    let indexEntidadSaldo = -1;
+
+    encabezados.forEach((th, index) => {
+        const texto = th.innerText.toUpperCase().replace(/\n/g, ' ').trim();
+        // Buscamos la columna de Forma de Pago Saldo
+        if (texto.includes('FORMA DE PAGO SALDO')) {
+            indexFormaPagoSaldo = index;
+        }
+        // Buscamos la columna de Entidad Bancaria Saldo
+        if (texto.includes('ENTIDAD BANCARIA SALDO')) {
+            indexEntidadSaldo = index;
+        }
+    });
+
+    // Si no encuentra las columnas, se detiene para no dañar nada
+    if (indexFormaPagoSaldo === -1 || indexEntidadSaldo === -1) return;
+
+    // 2. Recorrer las filas de datos
+    const filas = tabla.querySelectorAll('tbody tr');
+    
+    filas.forEach(fila => {
+        const celdaFormaPagoSaldo = fila.cells[indexFormaPagoSaldo];
+        const celdaEntidadSaldo = fila.cells[indexEntidadSaldo];
+
+        if (celdaFormaPagoSaldo && celdaEntidadSaldo) {
+            const textoFormaPago = celdaFormaPagoSaldo.innerText.trim().toUpperCase();
+            const textoEntidad = celdaEntidadSaldo.innerText.trim();
+            
+            // Si la forma de pago dice EFECTIVO y la entidad está vacía o con guion
+            if (textoFormaPago === 'EFECTIVO') {
+                if (textoEntidad === '-' || textoEntidad === '' || textoEntidad === '—') {
+                    // Le inyectamos la etiqueta azul de EFECTIVO
+                    celdaEntidadSaldo.innerHTML = '<span class="entidad-tag efectivo">EFECTIVO</span>';
+                }
+            }
+        }
+    });
+}
+
+// Ejecutar al cargar y cuando la tabla cambie
+setTimeout(rellenarEfectivoEnEntidadSaldo, 1000);
+const tablaEfectivoSaldo = document.querySelector('.tabla-historial tbody');
+if (tablaEfectivoSaldo) {
+    new MutationObserver(rellenarEfectivoEnEntidadSaldo).observe(tablaEfectivoSaldo, { childList: true, subtree: true });
+}
+
+// Este código detecta cuando se abre el modal y esconde la tabla
+const observerModal = new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+        if (mutation.target.classList.contains('show')) {
+            // Si el modal se abrió, escondemos la tabla temporalmente
+            document.querySelectorAll('.tabla-contabilidad thead th').forEach(th => {
+                th.style.setProperty('position', 'static', 'important');
+                th.style.setProperty('z-index', '-1', 'important');
+            });
+        } else {
+            // Si el modal se cerró, restauramos la tabla
+            document.querySelectorAll('.tabla-contabilidad thead th').forEach(th => {
+                th.style.removeProperty('position');
+                th.style.removeProperty('z-index');
+            });
+        }
+    });
+});
+
+// Vigilar cuando cualquier modal se abre o se cierra
+document.querySelectorAll('.modal-overlay, .modal-form-overlay').forEach(modal => {
+    observerModal.observe(modal, { attributes: true, attributeFilter: ['class'] });
+});
+
+// --- SOLUCIÓN PARA QUE LA TABLA NO SE SUPERPONGA EN LOS COMPROBANTES ---
+document.addEventListener('click', function(e) {
+    // Detectamos si el clic fue en el botón de comprobantes
+    if (e.target.closest('.btn-comprobante')) {
+        // Desactivamos temporalmente el "sticky" de los títulos de la tabla
+        const encabezadosTabla = document.querySelectorAll('thead th');
+        encabezadosTabla.forEach(th => {
+            th.style.setProperty('z-index', '-1', 'important'); // Lo mandamos al fondo
+            th.style.setProperty('position', 'static', 'important'); // Quitamos el sticky
+        });
+    }
+});
+
+// --- RESTAURAR LA TABLA CUANDO SE CIERRA EL MODAL DE COMPROBANTES ---
+// Escuchamos clics en el botón de cerrar o en cualquier parte del fondo oscuro
+document.addEventListener('click', function(e) {
+    const esBotonCerrar = e.target.closest('.close-btn') || e.target.closest('.cerrar-fullscreen');
+    const esFondoOscuro = e.target.classList.contains('comprobante-modal-overlay');
+    
+    if (esBotonCerrar || esFondoOscuro) {
+        // Restauramos la tabla a la normalidad
+        const encabezadosTabla = document.querySelectorAll('thead th');
+        encabezadosTabla.forEach(th => {
+            th.style.removeProperty('z-index');
+            th.style.removeProperty('position');
+        });
+    }
+});
+
+// Esto vigila cuándo se abre o cierra el modal de comprobantes
+const observadorModalComprobante = new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+        if (mutation.target.classList.contains('comprobante-modal-overlay')) {
+            const ths = document.querySelectorAll('.tabla-historial thead th, .tabla-contabilidad thead th');
+            
+            if (mutation.target.classList.contains('show')) {
+                // Si se abrió, escondemos los títulos
+                ths.forEach(th => {
+                    th.style.setProperty('position', 'static', 'important');
+                    th.style.setProperty('z-index', '-1', 'important');
+                });
+            } else {
+                // Si se cerró, restauramos los títulos
+                ths.forEach(th => {
+                    th.style.removeProperty('position');
+                    th.style.removeProperty('z-index');
+                });
+            }
+        }
+    });
+});
+
+// Empezar a vigilar los modales
+document.querySelectorAll('.comprobante-modal-overlay').forEach(modal => {
+    observadorModalComprobante.observe(modal, { attributes: true, attributeFilter: ['class'] });
+});
+
+function ajustarFilaTotales() {
+    const tdTextoTotales = document.getElementById('tdTextoTotales');
+    const tdAccionTotales = document.getElementById('tdAccionTotales');
+    
+    if (!tdTextoTotales) return;
+
+    // Verificamos el rol del usuario leyendo el body
+    const esLector = document.body.classList.contains('modo-lector');
+
+    if (esLector) {
+        // Si es lector, no hay columna de acción. El texto TOTALES ocupa 5 columnas.
+        tdTextoTotales.setAttribute('colspan', '5');
+        if (tdAccionTotales) tdAccionTotales.style.display = 'none'; // Ocultamos la celda vacía
+    } else {
+        // Si es editor, hay columna de acción. El texto TOTALES ocupa 4 columnas.
+        tdTextoTotales.setAttribute('colspan', '4');
+        if (tdAccionTotales) tdAccionTotales.style.display = 'table-cell'; // Mostramos la celda
+    }
+}
+
+// Ejecutar cuando carga la página
+document.addEventListener('DOMContentLoaded', ajustarFilaTotales);
+setTimeout(ajustarFilaTotales, 1000); // Respaldo por si el sistema tarda en cargar
+
+// Función para formatear el dinero al salir del campo (blur) o al presionar Enter
+function formatearMonedaInput(input) {
+    let valor = input.value;
+    if (!valor || valor === ".") return;
+
+    // 1. Quitamos los puntos de miles viejos
+    let valorLimpio = valor.replace(/\./g, '');
+
+    // 2. Separamos por la coma
+    let partes = valorLimpio.split(',');
+    let entero = partes[0];
+    let decimales = partes[1] ? partes[1].substring(0, 2) : ""; // Cortamos a máximo 2 decimales
+
+    // 3. Si hay parte entera, le ponemos los puntos de miles
+    if (entero) {
+        entero = parseInt(entero, 10).toLocaleString('es-CO');
+    } else {
+        entero = "0";
+    }
+
+    // 4. Si el usuario había escrito coma, la mantenemos
+    if (partes.length > 1) {
+        input.value = entero + ',' + decimales;
+    } else {
+        input.value = entero;
+    }
+}
+
+// Escuchar cuando el usuario TERMINE de escribir o salga del campo
+document.addEventListener('blur', function(e) {
+    if (e.target.id === 'contEgresos' || e.target.id === 'contIngresos') {
+        formatearMonedaInput(e.target);
+    }
+}, true);
+
+// Escuchar cuando presione Enter
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && (e.target.id === 'contEgresos' || e.target.id === 'contIngresos')) {
+        formatearMonedaInput(e.target);
+    }
+}, true);
 
 </script>
 </body>
