@@ -2347,6 +2347,73 @@ td[colspan] {
     padding-right: 15px !important;
 }
 
+/* Asegurar que la tabla de contabilidad ocupe el 100% y no se aplaste */
+.tabla-contabilidad {
+    width: 100% !important;
+    table-layout: auto !important;
+}
+
+/* Forzar que las celdas de totales se comporten como celdas de tabla normales */
+#tfootContabilidad td {
+    display: table-cell !important;
+    vertical-align: middle !important;
+    border-top: 2px solid #d4b9a4 !important;
+}
+
+/* Asegurar que el texto no se rompa en varias líneas */
+#tfootContabilidad td {
+    white-space: nowrap !important;
+}
+
+/* 1. Ocultar el Checkbox de la cabecera y de las filas para el Lector */
+body.modo-lector .col-solo-editor input[type="checkbox"],
+body.modo-lector .tabla-contabilidad input[type="checkbox"] {
+    display: none !important;
+}
+
+/* 2. Ocultar los botones (Editar/Eliminar) en la columna de Acción para el Lector */
+body.modo-lector .tabla-contabilidad td.col-solo-editor button,
+body.modo-lector .tabla-contabilidad td:last-child button,
+body.modo-lector .tabla-contabilidad .btn-editar,
+body.modo-lector .tabla-contabilidad .btn-danger,
+body.modo-lector .tabla-contabilidad .btn-icon {
+    display: none !important;
+}
+
+/* 3. Si la columna de Acción tiene un título en el <th>, ocultarlo también */
+body.modo-lector .tabla-contabilidad th.col-solo-editor {
+    color: transparent !important; /* Hace el texto invisible pero mantiene el espacio */
+    pointer-events: none; /* Evita que se pueda hacer clic */
+}
+
+/* FORZAR LA CUADRÍCULA COMPLETA EN LA TABLA DEL LECTOR */
+body.modo-lector .tabla-contabilidad th,
+body.modo-lector .tabla-contabilidad td {
+    border: 1px solid #e8d5c6 !important;
+    background-clip: padding-box !important;
+}
+
+/* Asegurar que la tabla no separe los bordes */
+body.modo-lector .tabla-contabilidad {
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+}
+
+/* Forzar específicamente las líneas verticales en las columnas de Fecha y Descripción */
+body.modo-lector .tabla-contabilidad td:nth-child(2),
+body.modo-lector .tabla-contabilidad th:nth-child(2),
+body.modo-lector .tabla-contabilidad td:nth-child(3),
+body.modo-lector .tabla-contabilidad th:nth-child(3) {
+    border-left: 1px solid #e8d5c6 !important;
+    border-right: 1px solid #e8d5c6 !important;
+}
+
+/* Asegurar que la fila de totales también tenga sus bordes verticales */
+body.modo-lector #tfootContabilidad td {
+    border-left: 1px solid #e8d5c6 !important;
+    border-right: 1px solid #e8d5c6 !important;
+}
+
 </style>
 </head>
 <body class="modo-visitante">
@@ -2696,7 +2763,8 @@ td[colspan] {
     <!-- EGRESOS -->
     <div class="form-group">
         <label>Egresos ($) <span style="font-size: 0.7rem; color: #b33a3a; font-weight: 600;">( - )</span></label>
-<input type="text" id="contEgresos" class="moneda" placeholder="Ej: 50.000,00" inputmode="decimal" style="color: #c62828; font-weight: bold; text-align: right;">
+<!-- Egresos -->
+<input type="text" id="contEgresos" placeholder="Ej: 100.000,25" style="color: #c62828; font-weight: bold; text-align: right; padding: 0.65rem 0.8rem; border-radius: 12px; border: 1px solid #e0cbb8; width: 100%;">
         
         <div class="comprobante-upload-wrapper" style="margin-top: 0.3rem;">
             <div class="comprobante-dropzone" id="contEgresosDropzone" style="padding: 0.6rem; border-width: 1.5px;">
@@ -2713,7 +2781,8 @@ td[colspan] {
     <!-- INGRESOS -->
     <div class="form-group">
         <label>Ingresos ($) <span style="font-size: 0.7rem; color: #2e7d32; font-weight: 600;">( + )</span></label>
-<input type="text" id="contIngresos" class="moneda" placeholder="Ej: 100.000,00" inputmode="decimal" style="color: #2e7d32; font-weight: bold; text-align: right;">
+<!-- Ingresos -->
+<input type="text" id="contIngresos" placeholder="Ej: 100.000,25" style="color: #2e7d32; font-weight: bold; text-align: right; padding: 0.65rem 0.8rem; border-radius: 12px; border: 1px solid #e0cbb8; width: 100%;">
         
         <div class="comprobante-upload-wrapper" style="margin-top: 0.3rem;">
             <div class="comprobante-dropzone" id="contIngresosDropzone" style="padding: 0.6rem; border-width: 1.5px;">
@@ -3247,15 +3316,23 @@ const DIAS_SEMANA = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
 
 function formatPeso(n){
     if(n === null || n === undefined || isNaN(n)) n = 0;
-    const num = Math.round(Number(n));
-    return '$' + num.toLocaleString('es-CO');
+    const num = Number(n);
+    // Formateamos con 2 decimales fijos y usamos la coma para los decimales
+    return '$ ' + num.toLocaleString('es-CO', { 
+        minimumFractionDigits: 2, 
+        maximumFractionDigits: 2 
+    });
 }
 function formatPesoNegativo(n){
-    if(isNaN(n))n=0;
+    if(isNaN(n)) n = 0;
     const num = Number(n);
-    if(num === 0) return '$0';
+    if(num === 0) return '$ 0,00';
     const abs = Math.abs(num);
-    return '-$' + Math.round(abs).toLocaleString('es-CO');
+    // Formateamos con 2 decimales fijos
+    return '-$ ' + abs.toLocaleString('es-CO', { 
+        minimumFractionDigits: 2, 
+        maximumFractionDigits: 2 
+    });
 }
 function parsePeso(s){
     if(!s && s !== 0) return 0;
@@ -7297,13 +7374,13 @@ async function abrirEdicionContabilidad(id) {
         const inputEgresos = document.getElementById('contEgresos');
         if(inputEgresos) {
             const egresoStr = mov.egresos ? Math.abs(mov.egresos).toLocaleString('es-CO') : '0';
-            inputEgresos.value = mov.egresos !== 0 ? `$ ${egresoStr}` : '$ 0';
+            inputEgresos.value = mov.egresos !== 0 ? egresoStr : '0';
         }
         
         const inputIngresos = document.getElementById('contIngresos');
         if(inputIngresos) {
             const ingresoStr = mov.ingresos ? mov.ingresos.toLocaleString('es-CO') : '0';
-            inputIngresos.value = mov.ingresos > 0 ? `$ ${ingresoStr}` : '$ 0';
+            inputIngresos.value = mov.ingresos > 0 ? ingresoStr : '0';
         }
         
         const formCont = document.getElementById('formContabilidad');
@@ -7531,13 +7608,14 @@ document.getElementById('btnGuardarContabilidad').addEventListener('click', asyn
     const descripcion = document.getElementById('contDesc').value.trim().toUpperCase();
 
     // Limpiamos los textos para que solo queden números
-let egresoTexto = document.getElementById('contEgresos').value || "0";
-let ingresoTexto = document.getElementById('contIngresos').value || "0";
+    // --- LIMPIEZA Y CONVERSIÓN DE MONEDA ---
+    let textoEgreso = document.getElementById('contEgresos').value || "0";
+    let textoIngreso = document.getElementById('contIngresos').value || "0";
 
-let egresos = parseFloat(egresoTexto.replace(/\./g, '').replace(',', '.')) || 0;
-let ingresos = parseFloat(ingresoTexto.replace(/\./g, '').replace(',', '.')) || 0;
-    
-    if(egresos > 0) egresos = -Math.abs(egresos);
+    let egresos = parseFloat(textoEgreso.replace(/\./g, '').replace(',', '.')) || 0;
+    let ingresos = parseFloat(textoIngreso.replace(/\./g, '').replace(',', '.')) || 0;
+
+    if (egresos > 0) egresos = -Math.abs(egresos);
     if(!fecha || !descripcion){ alert('Por favor llena la fecha y la descripción.'); return; }
 
     const btn = document.getElementById('btnGuardarContabilidad');
@@ -8263,8 +8341,20 @@ function calcularEfectivoExacto() {
         if (!coincideAbono && !coincideSaldo) return;
 
         // Valores (Col 11 y 13)
-        let valorAbono = fila.cells[10] ? (parseFloat(fila.cells[10].innerText.replace(/[^0-9]/g, '')) || 0) : 0;
-        let valorSaldo = fila.cells[12] ? (parseFloat(fila.cells[12].innerText.replace(/[^0-9]/g, '')) || 0) : 0;
+        let valorAbono = 0;
+        if (fila.cells[10]) {
+            let txt = fila.cells[10].innerText;
+            // Quita el $, quita los puntos de miles y cambia coma por punto decimal
+            txt = txt.replace(/\$/g, '').replace(/\./g, '').replace(',', '.').trim();
+            valorAbono = parseFloat(txt) || 0;
+        }
+
+        let valorSaldo = 0;
+        if (fila.cells[12]) {
+            let txt = fila.cells[12].innerText;
+            txt = txt.replace(/\$/g, '').replace(/\./g, '').replace(',', '.').trim();
+            valorSaldo = parseFloat(txt) || 0;
+        }
 
         // Entidades (Col 15 y 20)
         const entAbono = fila.cells[14] ? fila.cells[14].innerText.toUpperCase().trim() : "";
@@ -8479,6 +8569,274 @@ document.addEventListener('keydown', function(e) {
         formatearMonedaInput(e.target);
     }
 }, true);
+
+// --- FORMATEO DE MONEDA EN VIVO (A PRUEBA DE FALLOS) ---
+document.addEventListener('input', function(e) {
+    if (e.target.id === 'contEgresos' || e.target.id === 'contIngresos') {
+        let input = e.target;
+        let valor = input.value;
+
+        // 1. Guardamos la posición del cursor
+        let cursorPos = input.selectionStart;
+
+        // 2. Quitamos los puntos de miles anteriores para no duplicar
+        let valorLimpio = valor.replace(/\./g, '');
+
+        // 3. Si el valor está vacío, solo dejamos vacío y salimos
+        if (valorLimpio === "") {
+            input.value = "";
+            return;
+        }
+
+        // 4. Separamos por la coma (si existe)
+        let partes = valorLimpio.split(',');
+        let entero = partes[0];
+        let decimales = partes.length > 1 ? partes[1] : null;
+
+        // 5. Formateamos la parte entera con puntos
+        if (entero === "") {
+            entero = "0";
+        } else {
+            entero = parseInt(entero, 10).toLocaleString('es-CO');
+        }
+
+        // 6. Volvemos a armar el valor (limitando los decimales a 2)
+        let valorFinal = entero;
+        if (decimales !== null) {
+            valorFinal += ',' + decimales.substring(0, 2);
+        }
+
+        // 7. Actualizamos el input solo si cambió
+        if (input.value !== valorFinal) {
+            input.value = valorFinal;
+
+            // Ajustamos el cursor para que no se vaya al final
+            let diferencia = valorFinal.length - valor.length;
+            input.setSelectionRange(cursorPos + diferencia, cursorPos + diferencia);
+        }
+    }
+}); 
+
+// --- SOLUCIÓN DEFINITIVA PARA INPUTS DE CONTABILIDAD ---
+document.addEventListener('DOMContentLoaded', function() {
+    const inputEgresoViejo = document.getElementById('contEgresos');
+    const inputIngresoViejo = document.getElementById('contIngresos');
+
+    if (inputEgresoViejo && inputIngresoViejo) {
+        const nuevoEgreso = inputEgresoViejo.cloneNode(true);
+        const nuevoIngreso = inputIngresoViejo.cloneNode(true);
+        
+        inputEgresoViejo.parentNode.replaceChild(nuevoEgreso, inputEgresoViejo);
+        inputIngresoViejo.parentNode.replaceChild(nuevoIngreso, inputIngresoViejo);
+
+        const aplicarFormato = function(e) {
+            let input = e.target;
+            let valor = input.value;
+
+            // Si el usuario está borrando, no interferir
+            if (valor === "") return;
+
+            // Guardar la posición del cursor
+            let cursorPos = input.selectionStart;
+            let originalLength = valor.length;
+
+            // Limpiar puntos viejos
+            let valorLimpio = valor.replace(/\./g, '');
+            
+            // Separar por coma
+            let partes = valorLimpio.split(',');
+            let entero = partes[0];
+            let decimales = partes.length > 1 ? partes[1].substring(0, 2) : null;
+
+            // Formatear entero
+            if (entero === "") {
+                entero = "0";
+            } else {
+                entero = parseInt(entero, 10).toLocaleString('es-CO');
+            }
+
+            // Armar texto final
+            let valorFinal = entero;
+            if (decimales !== null) {
+                valorFinal += ',' + decimales;
+            }
+
+            // Actualizar input
+            if (input.value !== valorFinal) {
+                input.value = valorFinal;
+                
+                // Mover el cursor para que no salte
+                let nuevaLongitud = valorFinal.length;
+                let nuevaPos = cursorPos + (nuevaLongitud - originalLength);
+                input.setSelectionRange(nuevaPos, nuevaPos);
+            }
+        };
+
+        nuevoEgreso.addEventListener('input', aplicarFormato);
+        nuevoIngreso.addEventListener('input', aplicarFormato);
+    }
+});
+
+function formatearMonedaTabla(valor) {
+    // Convertimos a número por si viene como texto
+    let num = parseFloat(valor) || 0;
+    
+    // Formateamos con 2 decimales fijos, separador de miles con punto y decimal con coma
+    return '$ ' + num.toLocaleString('es-CO', { 
+        minimumFractionDigits: 2, 
+        maximumFractionDigits: 2 
+    });
+}
+
+// --- FILTROS TIPO EXCEL EN LOS TÍTULOS (COMPATIBLE CON EDITOR Y LECTOR) ---
+document.addEventListener('click', function(e) {
+    const th = e.target.closest('.th-filtrable');
+    
+    // Si ya hay un menú abierto, lo cerramos
+    const menuExistente = document.querySelector('.menu-filtro-excel');
+    if (menuExistente) menuExistente.remove();
+
+    if (th) {
+        // Encontramos la posición exacta de la columna basándonos en el título clickeado
+        const colIndex = th.cellIndex; 
+        const tabla = th.closest('table');
+        const filas = tabla.querySelectorAll('tbody tr');
+        
+        // Extraer los valores únicos de esa columna
+        const valoresUnicos = new Set();
+        filas.forEach(fila => {
+            if(fila.cells[colIndex]) {
+                const texto = fila.cells[colIndex].innerText.trim();
+                if(texto !== "") valoresUnicos.add(texto);
+            }
+        });
+
+        // Crear el menú desplegable
+        const menu = document.createElement('div');
+        menu.className = 'menu-filtro-excel';
+        
+        // Posicionar el menú justo debajo del título
+        const rect = th.getBoundingClientRect();
+        menu.style.position = 'fixed';
+        menu.style.top = (rect.bottom + window.scrollY) + 'px';
+        menu.style.left = (rect.left + window.scrollX) + 'px';
+        
+        // Agregar las opciones al menú
+        let htmlMenu = `<div class="menu-filtro-header">Filtrar por:</div>`;
+        htmlMenu += `<div class="menu-filtro-lista">`;
+        
+        // Opción para "Todos"
+        htmlMenu += `
+            <label>
+                <input type="checkbox" class="opcion-filtro" value="__TODOS__" checked> (Todos)
+            </label>
+        `;
+        
+        // Opciones únicas
+        Array.from(valoresUnicos).sort().forEach(valor => {
+            htmlMenu += `
+                <label>
+                    <input type="checkbox" class="opcion-filtro" value="${valor}" checked> ${valor}
+                </label>
+            `;
+        });
+        
+        htmlMenu += `</div>`;
+        menu.innerHTML = htmlMenu;
+
+        // Agregar el evento para que al marcar/desmarcar se filtre
+        menu.addEventListener('change', function(event) {
+            if (event.target.classList.contains('opcion-filtro')) {
+                aplicarFiltroExcel(tabla, colIndex);
+            }
+        });
+
+        // Prevenir que el clic dentro del menú lo cierre
+        menu.addEventListener('click', function(event) {
+            event.stopPropagation();
+        });
+
+        document.body.appendChild(menu);
+    }
+});
+
+// Función para aplicar el filtro basado en los checkboxes
+function aplicarFiltroExcel(tabla, colIndex) {
+    const menu = document.querySelector('.menu-filtro-excel');
+    if (!menu) return;
+
+    const checkboxes = menu.querySelectorAll('.opcion-filtro');
+    const checkTodos = Array.from(checkboxes).find(cb => cb.value === '__TODOS__');
+    const checkValores = Array.from(checkboxes).filter(cb => cb.value !== '__TODOS__');
+
+    // Si marcan "Todos", marcamos todas las demás
+    if (checkTodos.checked) {
+        checkValores.forEach(cb => cb.checked = true);
+    } else {
+        // Si desmarcan "Todos", desmarcamos todas las demás
+        const algunoDesmarcado = checkValores.some(cb => !cb.checked);
+        if (algunoDesmarcado) {
+            checkValores.forEach(cb => cb.checked = false);
+        }
+    }
+
+    // Obtener los valores permitidos (los que están marcados)
+    const valoresPermitidos = Array.from(checkValores)
+        .filter(cb => cb.checked)
+        .map(cb => cb.value);
+
+    // Recorrer las filas para ocultar/mostrar
+    const filas = tabla.querySelectorAll('tbody tr');
+    filas.forEach(fila => {
+        const celda = fila.cells[colIndex];
+        if (celda) {
+            const texto = celda.innerText.trim();
+            // Si el valor está en permitidos o todos están marcados, se muestra
+            if (valoresPermitidos.includes(texto) || valoresPermitidos.length === 0) {
+                fila.style.display = '';
+            } else {
+                fila.style.display = 'none';
+            }
+        }
+    });
+}
+
+// Cerrar el menú al hacer clic en cualquier otra parte
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.menu-filtro-excel') && !e.target.closest('.th-filtrable')) {
+        const menu = document.querySelector('.menu-filtro-excel');
+        if (menu) menu.remove();
+    }
+});
+
+function ajustarTotalesSoloLector() {
+    // Verificamos si el usuario está en modo Lector
+    if (!document.body.classList.contains('modo-lector')) return;
+
+    const tfoot = document.getElementById('tfootContabilidad');
+    if (!tfoot) return;
+
+    const fila = tfoot.querySelector('tr');
+    if (!fila) return;
+
+    const celdas = fila.querySelectorAll('td');
+    if (celdas.length === 0) return;
+
+    // 1. El texto "TOTALES" debe abarcar 3 columnas (N, Fecha, Descripción)
+    celdas[0].setAttribute('colspan', '3');
+    
+    // 2. Ocultamos la última celda (la que sobra porque el lector no tiene columna de Acción)
+    const ultimaCelda = celdas[celdas.length - 1];
+    if (ultimaCelda) {
+        ultimaCelda.style.display = 'none';
+    }
+}
+
+// Ejecutar cuando carga la página
+document.addEventListener('DOMContentLoaded', ajustarTotalesSoloLector);
+
+// Ejecutar un segundo después por si el sistema tarda en cargar el modo
+setTimeout(ajustarTotalesSoloLector, 1000);
 
 </script>
 </body>
